@@ -389,7 +389,7 @@ if (empty($gates)) {
 
 // Add JavaScript for category filtering.
 $js = <<<JS
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     var categoryFilter = document.getElementById('category-filter');
     var prerequisiteSelect = document.getElementById('prerequisite-select');
     var targetSelect = document.getElementById('target-select');
@@ -402,27 +402,27 @@ document.addEventListener('DOMContentLoaded', function() {
     var prereqOptions = Array.from(prerequisiteSelect.options);
     var targetOptions = Array.from(targetSelect.options);
     
-    categoryFilter.addEventListener('change', function() {
+    categoryFilter.addEventListener('change', function () {
         var selectedCategory = this.value;
         
         // Filter prerequisite select.
         while (prerequisiteSelect.options.length > 0) {
             prerequisiteSelect.remove(0);
         }
-        prereqOptions.forEach(function(opt) {
+        prereqOptions.forEach(function (opt) {
             if (!selectedCategory || opt.value === '' || opt.getAttribute('data-category') === selectedCategory) {
                 prerequisiteSelect.add(opt.cloneNode(true));
             }
         });
         
         // Filter target select (preserve selections if they match filter).
-        var selectedValues = Array.from(targetSelect.selectedOptions).map(function(opt) {
+        var selectedValues = Array.from(targetSelect.selectedOptions).map(function (opt) {
             return opt.value;
         });
         while (targetSelect.options.length > 0) {
             targetSelect.remove(0);
         }
-        targetOptions.forEach(function(opt) {
+        targetOptions.forEach(function (opt) {
             if (!selectedCategory || opt.getAttribute('data-category') === selectedCategory) {
                 var newOpt = opt.cloneNode(true);
                 if (selectedValues.indexOf(opt.value) !== -1) {

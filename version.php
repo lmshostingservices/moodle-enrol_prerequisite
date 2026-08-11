@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'enrol_prerequisite';
-$plugin->version   = 2026040300126;
+$plugin->version   = 2026040300128;
 $plugin->requires = 2022112800; // Moodle 4.1+
 $plugin->supported = [401, 500]; // Moodle 4.1 to 5.x supported
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '2.5.5'; // Remove debugging() calls from observer.php — eliminates spurious error log entries on cohort sync. No DB changes.
+$plugin->release = '2.5.6'; // Remove debugging() calls from observer.php — eliminates spurious error log entries on cohort sync. No DB changes.

@@ -28,7 +28,6 @@ defined('MOODLE_INTERNAL') || die();
  * Course Prerequisite enrolment plugin class.
  */
 class enrol_prerequisite_plugin extends enrol_plugin {
-
     /**
      * Returns name of this enrol plugin.
      *

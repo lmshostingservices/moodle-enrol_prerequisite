@@ -30,7 +30,6 @@ defined('MOODLE_INTERNAL') || die();
  * Privacy provider class - declares that this plugin stores no personal data.
  */
 class provider implements \core_privacy\local\metadata\null_provider {
-
     /**
      * Get the language string identifier with the component's language
      * file to explain why this plugin stores no data.

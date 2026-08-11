@@ -36,7 +36,6 @@ use core_course\hook\after_my_courses_loaded;
  * Event observer class.
  */
 class observer {
-
     /**
      * Hide courses from "My courses" if prerequisites are not met.
      *

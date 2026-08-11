@@ -37,7 +37,6 @@ defined('MOODLE_INTERNAL') || die();
  * Sync enrolments scheduled task.
  */
 class sync_enrolments extends \core\task\scheduled_task {
-
     /**
      * Get the name of the task.
      *

@@ -62,14 +62,14 @@ if ($hassiteconfig) {
 
     // General settings.
     $settings->add(new admin_setting_heading(
-        'enrol_prerequisite_settings',
+        'enrol_prerequisite/settings',
         '',
         get_string('pluginname_desc', 'enrol_prerequisite')
     ));
 
     // Link to manage gates page.
     $settings->add(new admin_setting_heading(
-        'enrol_prerequisite_gates_link',
+        'enrol_prerequisite/gates_link',
         get_string('managegates', 'enrol_prerequisite'),
         '<a href="' . (new moodle_url('/enrol/prerequisite/gates.php'))->out() . '" class="btn btn-primary">' .
         get_string('managegates', 'enrol_prerequisite') . '</a><br><br>' .
@@ -100,7 +100,7 @@ if ($hassiteconfig) {
 
     // Email notification settings heading.
     $settings->add(new admin_setting_heading(
-        'enrol_prerequisite_email_settings',
+        'enrol_prerequisite/email_settings',
         get_string('emailsettings', 'enrol_prerequisite'),
         get_string('emailsettings_desc', 'enrol_prerequisite')
     ));
@@ -140,7 +140,7 @@ if ($hassiteconfig) {
 
     // Available placeholders description.
     $settings->add(new admin_setting_heading(
-        'enrol_prerequisite_placeholders',
+        'enrol_prerequisite/placeholders',
         get_string('availableplaceholders', 'enrol_prerequisite'),
         get_string('availableplaceholders_desc', 'enrol_prerequisite')
     ));

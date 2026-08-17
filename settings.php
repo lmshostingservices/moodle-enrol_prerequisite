@@ -76,6 +76,43 @@ if ($hassiteconfig) {
         get_string('managegates_desc', 'enrol_prerequisite')
     ));
 
+    // Staff bypass settings.
+    $settings->add(new admin_setting_heading(
+        'enrol_prerequisite/staffbypass',
+        get_string('staffbypass', 'enrol_prerequisite'),
+        get_string('staffbypass_desc', 'enrol_prerequisite')
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'enrol_prerequisite/bypassenabled',
+        get_string('bypassenabled', 'enrol_prerequisite'),
+        get_string('bypassenabled_desc', 'enrol_prerequisite', 'enrol/prerequisite:bypassgate'),
+        1
+    ));
+
+    // Lists every role on the site, including custom ones such as Trainer and Assessor.
+    // Defaults come from the teaching archetypes, so a fresh install is safe anywhere.
+    if (!during_initial_install()) {
+        $settings->add(new admin_setting_pickroles(
+            'enrol_prerequisite/bypassroles',
+            get_string('bypassroles', 'enrol_prerequisite'),
+            get_string('bypassroles_desc', 'enrol_prerequisite'),
+            [
+                'manager' => 1,
+                'coursecreator' => 1,
+                'editingteacher' => 1,
+                'teacher' => 1,
+            ]
+        ));
+    }
+
+    $settings->add(new admin_setting_configcheckbox(
+        'enrol_prerequisite/bypassreactivate',
+        get_string('bypassreactivate', 'enrol_prerequisite'),
+        get_string('bypassreactivate_desc', 'enrol_prerequisite'),
+        1
+    ));
+
     // Default role.
     if (!during_initial_install()) {
         $options = get_default_enrol_roles(context_system::instance());

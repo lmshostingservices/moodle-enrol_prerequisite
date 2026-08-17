@@ -22,6 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 $string['pluginname'] = 'Course Prerequisite';
 $string['pluginname_desc'] = 'Course Prerequisite acts as a gatekeeper enrolment method: it suspends active enrolments from other methods (cohort sync, manual, self-enrolment) until one or more prerequisite courses are completed by the student. Suspended students cannot access course content or activities until they meet the prerequisite condition.
 
@@ -189,3 +191,14 @@ $string['siteid_desc'] = 'Your unique Site ID from the AI Grader dashboard.';
 $string['apikey'] = 'API Key';
 $string['apikey_desc'] = 'Your API Key from the AI Grader dashboard.';
 $string['centralconfig_fallback'] = '(Fallback - Central Config takes priority if installed)';
+
+// Staff bypass.
+$string['prerequisite:bypassgate'] = 'Never be suspended by a prerequisite gate';
+$string['staffbypass'] = 'Staff bypass';
+$string['staffbypass_desc'] = 'Prerequisite gates are meant for learners. Staff are permanently enrolled in courses they will never complete, so gating them suspends their enrolment on every sync and they lose access to the course, the gradebook and their own students. These settings decide who is never gated.';
+$string['bypassenabled'] = 'Exempt staff from gating';
+$string['bypassenabled_desc'] = 'When enabled, site administrators, anyone who can edit the course, anyone holding the "{$a}" capability, and anyone in the roles ticked below are never suspended by a prerequisite gate. Leave this on unless you deliberately want to gate teaching staff.';
+$string['bypassroles'] = 'Roles that are never gated';
+$string['bypassroles_desc'] = 'Every role on this site is listed, including custom ones. Tick any role whose holders must never be suspended by a prerequisite gate, typically Trainer, Assessor, and any other staff role. This is checked in addition to the capability above, so it also covers non-editing roles (such as an Assessor built on the Non-editing teacher archetype) which do not hold moodle/course:update.';
+$string['bypassreactivate'] = 'Reactivate wrongly gated staff';
+$string['bypassreactivate_desc'] = 'When the sync finds an exempt user whose enrolment is suspended, set it back to active. This repairs staff who were suspended by a gate before the bypass existed. Turn this off if you suspend staff enrolments manually for other reasons and do not want them reactivated.';

@@ -36,6 +36,9 @@ use core_course\hook\after_my_courses_loaded;
  * Event observer class.
  */
 class observer {
+    /** @var array Per-request cache of exempt user IDs, keyed by course ID. */
+    protected static $exemptcache = [];
+
     /**
      * Hide courses from "My courses" if prerequisites are not met.
      *
@@ -58,9 +61,8 @@ class observer {
                 continue;
             }
 
-            // Teachers and admins bypass prerequisite checks.
-            $context = \context_course::instance($course->id, IGNORE_MISSING);
-            if ($context && has_capability('moodle/course:update', $context, $userid)) {
+            // Staff bypass prerequisite checks.
+            if (self::is_exempt($userid, $course->id)) {
                 continue;
             }
 
@@ -123,6 +125,12 @@ class observer {
         }
 
         if (!$isgated) {
+            return;
+        }
+
+        // Staff are never gated.
+        // They are permanently enrolled in courses they will never complete.
+        if (self::is_exempt($userid, $courseid)) {
             return;
         }
 
@@ -290,6 +298,120 @@ class observer {
     }
 
     /**
+     * Read a bypass setting, falling back to its default when the plugin's
+     * settings page has never been saved.
+     *
+     * @param string $name Setting name
+     * @param mixed $default Value to use when unconfigured
+     * @return mixed
+     */
+    protected static function bypass_setting($name, $default) {
+        $value = get_config('enrol_prerequisite', $name);
+        return ($value === false || $value === null) ? $default : $value;
+    }
+
+    /**
+     * Get the IDs of every user who must never be gated in a course.
+     *
+     * Three independent sources, so this works on any site without
+     * configuration and can still be tuned when a site needs it:
+     *
+     * 1. Holders of enrol/prerequisite:bypassgate. Granted by archetype to
+     *    manager, coursecreator, editingteacher and teacher, so custom roles
+     *    built on those archetypes inherit it automatically on upgrade.
+     * 2. Holders of moodle/course:update - anyone who can edit the course is
+     *    staff by definition.
+     * 3. Roles ticked in the plugin settings. Needed for custom roles created
+     *    with no archetype, which inherit nothing.
+     *
+     * Results are cached per request and keyed by course.
+     *
+     * @param int $courseid Course ID
+     * @return int[] Exempt user IDs
+     */
+    public static function get_exempt_userids($courseid) {
+        $courseid = (int)$courseid;
+
+        if (array_key_exists($courseid, self::$exemptcache)) {
+            return self::$exemptcache[$courseid];
+        }
+
+        self::$exemptcache[$courseid] = [];
+
+        $context = \context_course::instance($courseid, IGNORE_MISSING);
+        if (!$context) {
+            return self::$exemptcache[$courseid];
+        }
+
+        $exempt = [];
+
+        // Capability holders.
+        foreach (['enrol/prerequisite:bypassgate', 'moodle/course:update'] as $capability) {
+            foreach (get_users_by_capability($context, $capability, 'u.id') as $user) {
+                $exempt[(int)$user->id] = true;
+            }
+        }
+
+        // Explicitly ticked roles, read straight from role assignments.
+        // Enrolment-aware lookups are avoided here on purpose.
+        // A user who is already suspended must still be recognised as staff.
+        // Otherwise one wrong suspension would lock them out permanently.
+        $configured = (string)self::bypass_setting('bypassroles', '');
+        $roleids = array_filter(array_map('intval', explode(',', $configured)));
+        if ($roleids) {
+            foreach (get_role_users($roleids, $context, true, 'ra.id AS raid, u.id') as $user) {
+                $exempt[(int)$user->id] = true;
+            }
+        }
+
+        self::$exemptcache[$courseid] = array_keys($exempt);
+
+        return self::$exemptcache[$courseid];
+    }
+
+    /**
+     * Should this user be exempt from prerequisite gating in this course?
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool True if the user must never be gated
+     */
+    public static function is_exempt($userid, $courseid) {
+        $userid = (int)$userid;
+
+        if (empty($userid) || isguestuser($userid)) {
+            return false;
+        }
+
+        if (!self::bypass_setting('bypassenabled', 1)) {
+            return false;
+        }
+
+        // Site administrators are never gated.
+        if (is_siteadmin($userid)) {
+            return true;
+        }
+
+        return in_array($userid, self::get_exempt_userids($courseid), true);
+    }
+
+    /**
+     * Reset the per-request exemption cache.
+     *
+     * Call after changing role assignments or bypass settings within the same
+     * request. Mainly used by unit tests.
+     *
+     * @param int|null $courseid Course to reset, or null for all courses
+     */
+    public static function reset_exempt_cache($courseid = null) {
+        if ($courseid === null) {
+            self::$exemptcache = [];
+        } else {
+            unset(self::$exemptcache[(int)$courseid]);
+        }
+    }
+
+    /**
      * Suspend a user enrolment using proper Moodle API.
      *
      * @param object $ue User enrolment record
@@ -375,7 +497,19 @@ class observer {
             'courseid' => $targetcourseid,
         ]);
 
+        // Staff are never gated.
+        // Resolved once per user, before any status change is considered.
+        $isexempt = self::is_exempt($userid, $targetcourseid);
+        $reactivate = (bool)get_config('enrol_prerequisite', 'bypassreactivate');
+
         foreach ($enrolments as $ue) {
+            // Never gate the plugin's own enrolment method.
+            // This mirrors user_enrolment_created(), which has always skipped it.
+            // Without it the task could suspend enrolments the gate itself created.
+            if ($ue->enrolmethod === 'prerequisite') {
+                continue;
+            }
+
             // Check if this method is gated by any of the gates.
             $isgated = false;
             foreach ($gates as $gate) {
@@ -386,6 +520,15 @@ class observer {
             }
 
             if (!$isgated) {
+                continue;
+            }
+
+            if ($isexempt) {
+                // Repair staff suspended by a gate before the bypass existed.
+                // Also covers roles that were added to the bypass list later.
+                if ($reactivate && $ue->status == ENROL_USER_SUSPENDED) {
+                    self::activate_enrolment($ue);
+                }
                 continue;
             }
 

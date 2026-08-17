@@ -64,4 +64,21 @@ $capabilities = [
             'student' => CAP_ALLOW,
         ],
     ],
+
+    // Never have your enrolment suspended by a prerequisite gate.
+    //
+    // Staff are permanently enrolled in courses they will never complete.
+    // Gating them therefore suspends them forever.
+    // Granting this by archetype covers custom roles such as Trainer and Assessor.
+    // They inherit the bypass automatically on upgrade, with no configuration.
+    'enrol/prerequisite:bypassgate' => [
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+            'coursecreator' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'teacher' => CAP_ALLOW,
+        ],
+    ],
 ];

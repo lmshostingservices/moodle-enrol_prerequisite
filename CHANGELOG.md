@@ -2,6 +2,39 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## [2.5.7] - 2026-08-17
+
+### Fixed
+- **Staff were permanently suspended by prerequisite gates.** The scheduled task and the
+  `user_enrolment_created` observer suspended every gated user with no role or capability
+  check. Because staff are permanently enrolled in courses they will never complete, every
+  sync re-suspended them, and re-enrolling them was undone within one cron cycle. A teacher
+  bypass existed only in `filter_my_courses()`, which hides courses from the My Courses list
+  and does not affect enrolment status.
+- The scheduled task could gate and suspend the plugin's own `prerequisite` enrolments when
+  `gatedmethods` was empty. `user_enrolment_created()` had always skipped them; the two paths
+  now behave the same.
+
+### Added
+- New capability `enrol/prerequisite:bypassgate`, allowed by archetype for manager,
+  coursecreator, editingteacher and teacher. Custom roles built on those archetypes inherit
+  the bypass automatically on upgrade, on any site, with no configuration.
+- New setting **Roles that are never gated** (`bypassroles`), listing every role on the site
+  including custom ones. Covers roles created with no archetype, which inherit nothing.
+- New setting **Exempt staff from gating** (`bypassenabled`, default on) as a master switch.
+- New setting **Reactivate wrongly gated staff** (`bypassreactivate`, default on), which
+  restores staff enrolments suspended by a gate before this release.
+- PHPUnit coverage for the exemption logic in `tests/observer_test.php`.
+
+### Changed
+- Exemption is resolved once per course per request and cached, so adding the check does not
+  add a query per user on large rosters.
+- Ticked roles are resolved from role assignments rather than through an enrolment-aware
+  call, so a user whose enrolment is already suspended is still recognised as staff.
+- Language strings wrapped to the Moodle 132-character line limit; `defined('MOODLE_INTERNAL')`
+  guard added to the language file.
+- Maturity raised to `MATURITY_STABLE`.
+
 ## [2.4.1] - 2025-12-22
 
 ### Changed

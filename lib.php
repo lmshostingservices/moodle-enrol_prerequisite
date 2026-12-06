@@ -178,7 +178,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
      * @param array $fields Instance fields
      * @return int id of new instance, null if can not be created
      */
-    public function add_instance($course, array $fields = null) {
+    public function add_instance($course, ?array $fields = null) {
         global $DB;
 
         // Set default values.

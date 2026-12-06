@@ -109,10 +109,6 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
             $dbman->create_table($table);
         }
 
-        upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
-    }
-
-    if ($oldversion < 2026032309) {
         // V2.5.1: FIX foreign key / index collision on enrol_prerequisite_config.
         // If the table was partially created in v2.5.0, drop and recreate cleanly.
         $table = new xmldb_table('enrol_prerequisite_config');
@@ -123,21 +119,6 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
                 $dbman->drop_index($table, $index);
             }
         }
-        upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
-    }
-
-    if ($oldversion < 2026032309) {
-        // V2.5.2: BUMP — clean release. No DB changes.
-        upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
-    }
-
-    if ($oldversion < 2026032309) {
-        // V2.5.3: UI — larger target courses multi-select box. No DB changes.
-        upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
-    }
-
-    if ($oldversion < 2026032309) {
-        // V2.5.4: BUMP — clean release. No DB changes.
         upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
     }
 

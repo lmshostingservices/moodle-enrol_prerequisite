@@ -57,7 +57,8 @@ class hook_callbacks {
      * @return string HTML
      */
     public static function pending_notice(): string {
-        global $PAGE, $USER, $DB;
+        global $CFG, $PAGE, $USER, $DB;
+        require_once($CFG->dirroot . '/enrol/prerequisite/lib.php');
 
         if (
             during_initial_install() || !isloggedin() || isguestuser() || empty($PAGE->course->id)
@@ -81,7 +82,7 @@ class hook_callbacks {
               WHERE e.courseid = :courseid AND ue.userid = :userid AND ue.status = :suspended",
             ['courseid' => $courseid, 'userid' => $USER->id, 'suspended' => ENROL_USER_SUSPENDED]
         );
-        if (!$suspended || enrol_prerequisite_user_meets_prereqs($courseid, (int)$USER->id)) {
+        if (!$suspended || \enrol_prerequisite_user_meets_prereqs($courseid, (int)$USER->id)) {
             return '';
         }
 

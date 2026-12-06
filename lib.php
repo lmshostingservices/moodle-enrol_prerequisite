@@ -175,7 +175,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
      * Add new instance of enrol plugin.
      *
      * @param stdClass $course Course
-     * @param array $fields Instance fields
+     * @param array|null $fields Instance fields
      * @return int id of new instance, null if can not be created
      */
     public function add_instance($course, ?array $fields = null) {

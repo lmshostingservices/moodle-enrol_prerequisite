@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Course Prerequisite enrolment plugin class.
  */
@@ -117,7 +115,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
      */
     public function can_add_instance($courseid) {
         $context = context_course::instance($courseid, MUST_EXIST);
-        
+
         // Must have both the core enrolconfig capability AND our plugin's config capability.
         if (!has_capability('moodle/course:enrolconfig', $context)) {
             return false;
@@ -125,13 +123,13 @@ class enrol_prerequisite_plugin extends enrol_plugin {
         if (!has_capability('enrol/prerequisite:config', $context)) {
             return false;
         }
-        
+
         return true;
     }
 
     /**
      * Returns true if this plugin uses the standard editing UI.
-     * 
+     *
      * This is required for the edit_instance_form method to be called.
      *
      * @return bool
@@ -348,7 +346,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
 
     /**
      * Enrol a user into a course.
-     * 
+     *
      * For prerequisite enrolment, users are enrolled as SUSPENDED by default
      * until they complete the prerequisite course.
      *
@@ -361,7 +359,15 @@ class enrol_prerequisite_plugin extends enrol_plugin {
      * @param bool|null $recovergrades Recover grades
      * @return void
      */
-    public function enrol_user(stdClass $instance, $userid, $roleid = null, $timestart = 0, $timeend = 0, $status = null, $recovergrades = null) {
+    public function enrol_user(
+        stdClass $instance,
+        $userid,
+        $roleid = null,
+        $timestart = 0,
+        $timeend = 0,
+        $status = null,
+        $recovergrades = null
+    ) {
         global $DB;
 
         // Determine the status based on prerequisite completion.
@@ -372,7 +378,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
                     'userid' => $userid,
                     'course' => $instance->customint1,
                 ]);
-                
+
                 if ($completion && !empty($completion->timecompleted)) {
                     // User has already completed the prerequisite - enrol as active.
                     $status = ENROL_USER_ACTIVE;
@@ -448,7 +454,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
         // Invalidate all caches for this user in this course.
         cache_helper::invalidate_by_definition('core', 'coursecontacts', [], [$courseid]);
         cache_helper::invalidate_by_definition('core', 'groupdata', [], [$courseid]);
-        
+
         // Mark user access cache as dirty.
         mark_user_dirty($userid);
     }
@@ -471,7 +477,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
         // Build placeholder values.
         $coursecontext = context_course::instance($course->id);
         $category = $DB->get_record('course_categories', ['id' => $course->category]);
-        
+
         // Get prerequisite course name if available.
         $prerequisitename = '';
         if (!empty($instance->customint1)) {
@@ -554,7 +560,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
 
         // Get theme primary color (default to professional blue).
         $primarycolor = '#0066cc';
-        
+
         // Try to get the logo URL.
         $logourl = '';
         $logo = get_config('core_admin', 'logo');
@@ -576,17 +582,20 @@ class enrol_prerequisite_plugin extends enrol_plugin {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f4;">
+<body style="margin: 0; padding: 0; background-color: #f4f4f4;
+    font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f4; padding: 20px 0;">
         <tr>
             <td align="center">
-                <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0"
+                    style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                     <!-- Header with logo -->
                     <tr>
                         <td style="padding: 30px 40px; text-align: center; border-bottom: 3px solid ' . $primarycolor . ';">';
 
         if (!empty($logourl)) {
-            $html .= '<img src="' . $logourl . '" alt="' . s($SITE->fullname) . '" style="max-width: 200px; max-height: 80px; height: auto;">';
+            $html .= '<img src="' . $logourl . '" alt="' . s($SITE->fullname) . '"'
+                . ' style="max-width: 200px; max-height: 80px; height: auto;">';
         } else {
             $html .= '<h1 style="margin: 0; color: ' . $primarycolor . '; font-size: 24px;">' . s($SITE->fullname) . '</h1>';
         }
@@ -640,7 +649,7 @@ class enrol_prerequisite_plugin extends enrol_plugin {
             if ($file->get_filename() !== '.') {
                 return [
                     'file' => $file,
-                    'filename' => $file->get_filename()
+                    'filename' => $file->get_filename(),
                 ];
             }
         }
@@ -737,7 +746,8 @@ class enrol_prerequisite_plugin extends enrol_plugin {
         // Add note about original recipient.
         $copynote = "\n\n---\nThis is a copy of an email sent to: " . fullname($originaluser) . " (" . $originaluser->email . ")";
         $copymessagetext = $messagetext . $copynote;
-        $copymessagehtml = $messagehtml . '<hr><p style="font-size: 12px; color: #666;">This is a copy of an email sent to: ' . s(fullname($originaluser)) . ' (' . s($originaluser->email) . ')</p>';
+        $copymessagehtml = $messagehtml . '<hr><p style="font-size: 12px; color: #666;">This is a copy of an email sent to: '
+            . s(fullname($originaluser)) . ' (' . s($originaluser->email) . ')</p>';
 
         // Use Moodle's email function directly for external recipients.
         email_to_user(
@@ -863,8 +873,12 @@ class enrol_prerequisite_plugin extends enrol_plugin {
 
         // Show warning if some courses don't have completion enabled.
         if ($hascoursesnocompletion) {
-            $mform->addElement('static', 'completionwarning', '', 
-                '<div class="alert alert-warning">' . get_string('completionwarning', 'enrol_prerequisite') . '</div>');
+            $mform->addElement(
+                'static',
+                'completionwarning',
+                '',
+                '<div class="alert alert-warning">' . get_string('completionwarning', 'enrol_prerequisite') . '</div>'
+            );
         }
 
         // Set the current value if editing.
@@ -901,14 +915,24 @@ class enrol_prerequisite_plugin extends enrol_plugin {
         }
 
         // Start date.
-        $mform->addElement('date_time_selector', 'enrolstartdate', get_string('enrolstartdate', 'enrol_prerequisite'), ['optional' => true]);
+        $mform->addElement(
+            'date_time_selector',
+            'enrolstartdate',
+            get_string('enrolstartdate', 'enrol_prerequisite'),
+            ['optional' => true]
+        );
         $mform->addHelpButton('enrolstartdate', 'enrolstartdate', 'enrol_prerequisite');
         if ($instance) {
             $mform->setDefault('enrolstartdate', $instance->enrolstartdate);
         }
 
         // End date.
-        $mform->addElement('date_time_selector', 'enrolenddate', get_string('enrolenddate', 'enrol_prerequisite'), ['optional' => true]);
+        $mform->addElement(
+            'date_time_selector',
+            'enrolenddate',
+            get_string('enrolenddate', 'enrol_prerequisite'),
+            ['optional' => true]
+        );
         $mform->addHelpButton('enrolenddate', 'enrolenddate', 'enrol_prerequisite');
         if ($instance) {
             $mform->setDefault('enrolenddate', $instance->enrolenddate);
@@ -980,13 +1004,13 @@ class enrol_prerequisite_plugin extends enrol_plugin {
 
         foreach ($records as $course) {
             $label = format_string($course->categoryname) . ' / ' . format_string($course->fullname);
-            
+
             // Mark courses without completion enabled.
             if (!$course->enablecompletion) {
                 $label .= ' ' . get_string('nocompletion', 'enrol_prerequisite');
                 $hascoursesnocompletion = true;
             }
-            
+
             $courses[$course->id] = $label;
         }
 
@@ -1063,7 +1087,8 @@ class enrol_prerequisite_plugin extends enrol_plugin {
             $data->status = ENROL_INSTANCE_ENABLED;
         }
 
-        if ($instance = $DB->get_record('enrol', ['roleid' => $data->roleid, 'courseid' => $course->id, 'enrol' => $this->get_name()])) {
+        $existing = ['roleid' => $data->roleid, 'courseid' => $course->id, 'enrol' => $this->get_name()];
+        if ($instance = $DB->get_record('enrol', $existing)) {
             $instanceid = $instance->id;
         } else {
             $instanceid = $this->add_instance($course, (array)$data);
@@ -1131,4 +1156,14 @@ function enrol_prerequisite_user_meets_prereqs(int $courseid, int $userid): bool
     }
 
     return true;
+}
+
+/**
+ * Moodle 4.1 to 4.3: tell a learner held back by a gate which course to finish first.
+ * Moodle 4.4 and later use the hook in db/hooks.php instead.
+ *
+ * @return void
+ */
+function enrol_prerequisite_before_http_headers(): void {
+    \enrol_prerequisite\hook_callbacks::add_pending_notice();
 }

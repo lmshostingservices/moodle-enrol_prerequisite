@@ -16,7 +16,7 @@
 
 /**
  * Event observers for the Course Prerequisite enrolment plugin.
- * 
+ *
  * Gatekeeper architecture - intercepts enrolments from other methods
  * and suspends them until prerequisite courses are completed.
  *
@@ -34,6 +34,12 @@ $observers = [
         'eventname' => '\core\event\user_enrolment_created',
         'callback' => '\enrol_prerequisite\observer::user_enrolment_created',
         'priority' => 100, // High priority - run before other observers.
+    ],
+    // Moodle assigns the enrolment's role after user_enrolment_created.
+    // Undo a suspension made moments earlier when the role makes the user staff.
+    [
+        'eventname' => '\core\event\role_assigned',
+        'callback' => '\enrol_prerequisite\observer::role_assigned',
     ],
     // Listen for course completion events to activate gated enrolments.
     [

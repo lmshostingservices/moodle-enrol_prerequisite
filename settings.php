@@ -33,30 +33,38 @@ $ADMIN->add('enrolments', new admin_externalpage(
 ));
 
 if ($hassiteconfig) {
-    // Check if Central Config plugin is installed (provides site-wide credentials)
+    // Check if Central Config plugin is installed (provides site-wide credentials).
     $centralconfiginstalled = file_exists($CFG->dirroot . '/local/aiconfig/version.php');
-    
-    // API Credentials heading
+
+    // API Credentials heading.
     $settings->add(new admin_setting_heading(
         'enrol_prerequisite/apicredentials',
         get_string('apicredentials', 'enrol_prerequisite'),
         get_string('apicredentials_desc', 'enrol_prerequisite')
     ));
-    
-    // Site ID (fallback if Central Config not installed)
+
+    // Site ID (fallback if Central Config not installed).
     $settings->add(new admin_setting_configtext(
         'enrol_prerequisite/siteid',
         get_string('siteid', 'enrol_prerequisite'),
-        get_string('siteid_desc', 'enrol_prerequisite') . ($centralconfiginstalled ? ' ' . get_string('centralconfig_fallback', 'enrol_prerequisite') : ''),
+        get_string(
+            'siteid_desc',
+            'enrol_prerequisite'
+        ) . ($centralconfiginstalled ? ' ' . get_string('centralconfig_fallback', 'enrol_prerequisite') : ''
+        ),
         '',
         PARAM_TEXT
     ));
-    
-    // API Key (fallback if Central Config not installed)
+
+    // API Key (fallback if Central Config not installed).
     $settings->add(new admin_setting_configpasswordunmask(
         'enrol_prerequisite/apikey',
         get_string('apikey', 'enrol_prerequisite'),
-        get_string('apikey_desc', 'enrol_prerequisite') . ($centralconfiginstalled ? ' ' . get_string('centralconfig_fallback', 'enrol_prerequisite') : ''),
+        get_string(
+            'apikey_desc',
+            'enrol_prerequisite'
+        ) . ($centralconfiginstalled ? ' ' . get_string('centralconfig_fallback', 'enrol_prerequisite') : ''
+        ),
         ''
     ));
 

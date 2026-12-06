@@ -88,7 +88,7 @@ echo $OUTPUT->heading(get_string('pluginname', 'enrol_prerequisite'));
 
 // Show prerequisite info.
 if ($prerequisite) {
-    echo html_writer::tag('p', html_writer::tag('strong', get_string('prerequisitecourse', 'enrol_prerequisite') . ': ') . 
+    echo html_writer::tag('p', html_writer::tag('strong', get_string('prerequisitecourse', 'enrol_prerequisite') . ': ') .
         html_writer::link(new moodle_url('/course/view.php', ['id' => $prerequisite->id]), format_string($prerequisite->fullname)));
 }
 
@@ -105,7 +105,7 @@ if (empty($users)) {
         get_string('actions'),
     ];
     $table->attributes['class'] = 'generaltable';
-    
+
     foreach ($users as $user) {
         // Check if user completed prerequisite.
         $completioninfo = '-';
@@ -115,29 +115,42 @@ if (empty($users)) {
                 'course' => $prerequisite->id,
             ]);
             if ($completion && !empty($completion->timecompleted)) {
-                $completioninfo = html_writer::tag('span', get_string('completed', 'completion') . ' (' . userdate($completion->timecompleted, get_string('strftimedatetime', 'langconfig')) . ')', ['class' => 'badge text-bg-success']);
+                $completioninfo = html_writer::tag(
+                    'span',
+                    get_string('completed', 'completion') . ' ('
+                        . userdate($completion->timecompleted, get_string('strftimedatetime', 'langconfig')) . ')',
+                    ['class' => 'badge text-bg-success']
+                );
             } else {
-                $completioninfo = html_writer::tag('span', get_string('notcompleted', 'completion'), ['class' => 'badge text-bg-warning']);
+                $completioninfo = html_writer::tag(
+                    'span',
+                    get_string('notcompleted', 'completion'),
+                    ['class' => 'badge text-bg-warning']
+                );
             }
         }
-        
+
         // Status.
         if ($user->status == ENROL_USER_ACTIVE) {
             $statusbadge = html_writer::tag('span', get_string('active'), ['class' => 'badge text-bg-success']);
         } else {
             $statusbadge = html_writer::tag('span', get_string('suspended'), ['class' => 'badge text-bg-secondary']);
         }
-        
+
         // Actions.
         $actions = [];
         if ($user->status == ENROL_USER_SUSPENDED) {
             $activateurl = new moodle_url($PAGE->url, ['action' => 'activate', 'userid' => $user->id, 'sesskey' => sesskey()]);
-            $actions[] = html_writer::link($activateurl, get_string('activate', 'enrol_prerequisite'), ['class' => 'btn btn-sm btn-primary']);
+            $actions[] = html_writer::link(
+                $activateurl,
+                get_string('activate', 'enrol_prerequisite'),
+                ['class' => 'btn btn-sm btn-primary']
+            );
         } else {
             $suspendurl = new moodle_url($PAGE->url, ['action' => 'suspend', 'userid' => $user->id, 'sesskey' => sesskey()]);
             $actions[] = html_writer::link($suspendurl, get_string('suspend', 'enrol'), ['class' => 'btn btn-sm btn-secondary']);
         }
-        
+
         $table->data[] = [
             fullname($user),
             $user->email,
@@ -146,7 +159,7 @@ if (empty($users)) {
             implode(' ', $actions),
         ];
     }
-    
+
     echo html_writer::table($table);
 }
 

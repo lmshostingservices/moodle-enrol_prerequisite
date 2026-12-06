@@ -2,6 +2,25 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## [2.6.0] - 2026-12-06
+
+### Added
+- **Learners are told what to complete.** A learner held back by a gate used to see only Moodle's
+  "You cannot enrol yourself in this course". The course and enrolment pages now show
+  "This course opens for you as soon as you complete:" with a link to each prerequisite still
+  to do (or "any one of" for OR gates).
+
+### Fixed
+- **Teachers enrolled into a gated course were suspended.** Moodle fires the enrolment event
+  before it assigns the role, so the gate treated every new enrolment as a learner's. Teachers,
+  non-editing teachers and other exempt staff enrolled manually (or by any method that assigns
+  a role) were locked out until the next sync repaired it. The gate now undoes that suspension
+  as soon as the role arrives.
+- Removed a hook registration for a Moodle hook that does not exist
+  (`core_course\hook\after_my_courses_loaded`) and a callback class that was never defined.
+  Gating itself works through enrolment suspension and is unchanged.
+- Moodle code checker clean-up; added Moodle plugin CI. Declared support for Moodle 4.1 to 5.3.
+
 ## [2.5.7] - 2026-08-17
 
 ### Fixed

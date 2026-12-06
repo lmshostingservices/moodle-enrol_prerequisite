@@ -35,6 +35,12 @@ For each gate you choose:
   box unticked gates *all* methods
 - **Unlock mode** — whether every prerequisite is required (AND) or any one is enough (OR)
 
+## What learners see
+
+A learner held back by a gate who opens the course (or its enrolment page) sees
+"This course opens for you as soon as you complete:" with a link to each prerequisite they
+still need. Their place opens as soon as they complete it.
+
 ## Staff bypass
 
 Prerequisite gates are meant for learners. Teaching and administrative staff are

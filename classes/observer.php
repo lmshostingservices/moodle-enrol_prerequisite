@@ -28,10 +28,6 @@
 
 namespace enrol_prerequisite;
 
-defined('MOODLE_INTERNAL') || die();
-
-use core_course\hook\after_my_courses_loaded;
-
 /**
  * Event observer class.
  */
@@ -39,46 +35,12 @@ class observer {
     /** @var array Per-request cache of exempt user IDs, keyed by course ID. */
     protected static $exemptcache = [];
 
-    /**
-     * Hide courses from "My courses" if prerequisites are not met.
-     *
-     * This is the CRITICAL enforcement hook that filters the course list
-     * at render time. This runs when Moodle builds the "My courses" list.
-     *
-     * @param after_my_courses_loaded $hook The hook instance
-     */
-    public static function filter_my_courses(after_my_courses_loaded $hook): void {
-        global $CFG;
-
-        require_once($CFG->dirroot . '/enrol/prerequisite/lib.php');
-
-        $userid  = $hook->get_userid();
-        $courses = $hook->get_courses();
-
-        foreach ($courses as $id => $course) {
-            // Safety: site course always visible.
-            if ((int)$course->id === SITEID) {
-                continue;
-            }
-
-            // Staff bypass prerequisite checks.
-            if (self::is_exempt($userid, $course->id)) {
-                continue;
-            }
-
-            // Check prerequisite logic - hide course if not met.
-            if (!enrol_prerequisite_user_meets_prereqs($course->id, $userid)) {
-                unset($courses[$id]);
-            }
-        }
-
-        $hook->set_courses($courses);
-    }
-
+    /** @var array<int, int> User enrolment id => course id, for enrolments suspended in this request. */
+    protected static $suspendedthisrequest = [];
 
     /**
      * Handle user enrolment created event.
-     * 
+     *
      * When a user is enrolled (via cohort sync, manual, self, etc.),
      * check if the course has a prerequisite gate. If so, and the user
      * hasn't completed the prerequisite, suspend their enrolment.
@@ -137,12 +99,49 @@ class observer {
         // Use the unified prerequisite check which respects unlock mode.
         if (!self::all_prerequisites_met($userid, $courseid)) {
             self::suspend_enrolment($ue);
+            // Moodle assigns the role after this event, so a teacher looks like a learner here.
+            // Remember the suspension so role_assigned() can undo it once the role arrives.
+            self::$suspendedthisrequest[(int)$ue->id] = (int)$courseid;
+        }
+    }
+
+    /**
+     * Handle role assigned event.
+     *
+     * Moodle fires user_enrolment_created before it assigns the enrolment's role, so a
+     * teacher enrolled into a gated course is suspended as if they were a learner. When
+     * the role arrives and makes them exempt, reactivate the enrolments suspended in this
+     * request.
+     *
+     * @param \core\event\role_assigned $event
+     */
+    public static function role_assigned(\core\event\role_assigned $event) {
+        global $DB;
+
+        if (empty(self::$suspendedthisrequest) || $event->contextlevel != CONTEXT_COURSE) {
+            return;
+        }
+        $courseid = (int)$event->courseid;
+        $userid = (int)$event->relateduserid;
+        self::reset_exempt_cache($courseid);
+        if (!self::is_exempt($userid, $courseid)) {
+            return;
+        }
+        foreach (self::$suspendedthisrequest as $ueid => $uecourseid) {
+            if ($uecourseid !== $courseid) {
+                continue;
+            }
+            $ue = $DB->get_record('user_enrolments', ['id' => $ueid, 'userid' => $userid]);
+            if ($ue && $ue->status == ENROL_USER_SUSPENDED) {
+                self::activate_enrolment($ue);
+            }
+            unset(self::$suspendedthisrequest[$ueid]);
         }
     }
 
     /**
      * Handle course completed event.
-     * 
+     *
      * When a user completes a course that is a prerequisite for other courses,
      * activate all their suspended enrolments in those target courses.
      *
@@ -359,7 +358,7 @@ class observer {
         $configured = (string)self::bypass_setting('bypassroles', '');
         $roleids = array_filter(array_map('intval', explode(',', $configured)));
         if ($roleids) {
-            foreach (get_role_users($roleids, $context, true, 'ra.id AS raid, u.id') as $user) {
+            foreach (get_role_users($roleids, $context, true, 'ra.id AS raid, u.id', 'u.id') as $user) {
                 $exempt[(int)$user->id] = true;
             }
         }
@@ -426,7 +425,7 @@ class observer {
 
         // Get the enrol instance.
         $instance = $DB->get_record('enrol', ['id' => $ue->enrolid], '*', MUST_EXIST);
-        
+
         // Get the enrol plugin for this method.
         $plugin = enrol_get_plugin($instance->enrol);
         if (!$plugin) {
@@ -455,7 +454,7 @@ class observer {
 
         // Get the enrol instance.
         $instance = $DB->get_record('enrol', ['id' => $ue->enrolid], '*', MUST_EXIST);
-        
+
         // Get the enrol plugin for this method.
         $plugin = enrol_get_plugin($instance->enrol);
         if (!$plugin) {
@@ -584,7 +583,7 @@ class observer {
             $params = ['courseid' => $targetcourseid];
         } else {
             $gatedmethods = array_unique($gatedmethods);
-            list($insql, $inparams) = $DB->get_in_or_equal($gatedmethods, SQL_PARAMS_NAMED);
+            [$insql, $inparams] = $DB->get_in_or_equal($gatedmethods, SQL_PARAMS_NAMED);
             $sql = "SELECT DISTINCT ue.userid
                       FROM {user_enrolments} ue
                       JOIN {enrol} e ON e.id = ue.enrolid

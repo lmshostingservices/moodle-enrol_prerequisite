@@ -55,12 +55,12 @@ if ($action === 'delete' && $gateid) {
         \core\notification::success(get_string('gatedeleted', 'enrol_prerequisite'));
         redirect(new moodle_url('/enrol/prerequisite/gates.php'));
     }
-    
+
     // Show confirmation.
     $gate = $DB->get_record('enrol_prerequisite_gates', ['id' => $gateid], '*', MUST_EXIST);
     $prereq = $DB->get_record('course', ['id' => $gate->prerequisiteid], 'fullname');
     $target = $DB->get_record('course', ['id' => $gate->targetcourseid], 'fullname');
-    
+
     echo $OUTPUT->header();
     echo $OUTPUT->confirm(
         get_string('confirmdelete', 'enrol_prerequisite', [
@@ -81,53 +81,55 @@ if ($action === 'delete' && $gateid) {
 
 if ($action === 'add' && $prerequisiteid) {
     require_sesskey();
-    
+
     $targetcourses = required_param_array('targetcourses', PARAM_INT);
     $gatedmethods = optional_param_array('gatedmethods', [], PARAM_ALPHANUMEXT);
-    
+
     $gatedmethodsjson = empty($gatedmethods) ? null : json_encode($gatedmethods);
     $now = time();
     $added = 0;
-    
+
     foreach ($targetcourses as $targetid) {
         if ($targetid == $prerequisiteid) {
             continue; // Skip self-reference.
         }
-        
+
         // Check if mapping already exists.
-        if ($DB->record_exists('enrol_prerequisite_gates', [
+        if (
+            $DB->record_exists('enrol_prerequisite_gates', [
             'prerequisiteid' => $prerequisiteid,
             'targetcourseid' => $targetid,
-        ])) {
+            ])
+        ) {
             continue;
         }
-        
+
         $gate = new stdClass();
         $gate->prerequisiteid = $prerequisiteid;
         $gate->targetcourseid = $targetid;
         $gate->gatedmethods = $gatedmethodsjson;
         $gate->timecreated = $now;
         $gate->timemodified = $now;
-        
+
         $DB->insert_record('enrol_prerequisite_gates', $gate);
         $added++;
     }
-    
+
     if ($added > 0) {
         \core\notification::success(get_string('gatesadded', 'enrol_prerequisite', $added));
     }
-    
+
     redirect(new moodle_url('/enrol/prerequisite/gates.php'));
 }
 
 if ($action === 'sync' && $gateid) {
     require_sesskey();
-    
+
     $gate = $DB->get_record('enrol_prerequisite_gates', ['id' => $gateid], '*', MUST_EXIST);
-    
+
     // Run sync for this gate.
     \enrol_prerequisite\observer::sync_course_enrolments($gate->targetcourseid);
-    
+
     \core\notification::success(get_string('gatesynced', 'enrol_prerequisite'));
     redirect(new moodle_url('/enrol/prerequisite/gates.php'));
 }
@@ -163,14 +165,14 @@ if ($action === 'setunlockmode') {
 
 if ($action === 'syncall') {
     require_sesskey();
-    
+
     // Get all unique target courses.
     $targets = $DB->get_records_sql("SELECT DISTINCT targetcourseid FROM {enrol_prerequisite_gates}");
-    
+
     foreach ($targets as $target) {
         \enrol_prerequisite\observer::sync_course_enrolments($target->targetcourseid);
     }
-    
+
     \core\notification::success(get_string('allgatessynced', 'enrol_prerequisite'));
     redirect(new moodle_url('/enrol/prerequisite/gates.php'));
 }
@@ -249,7 +251,8 @@ echo '</div>';
 echo '<div class="form-group row fitem mb-3">';
 echo '<label class="col-md-3 col-form-label">' . get_string('targetcourses', 'enrol_prerequisite') . '</label>';
 echo '<div class="col-md-9">';
-echo '<select name="targetcourses[]" id="target-select" class="form-control" multiple size="20" required style="min-width:700px;width:100%;max-width:100%;font-size:0.95em;">';
+echo '<select name="targetcourses[]" id="target-select" class="form-control" multiple size="20" required'
+    . ' style="min-width:700px;width:100%;max-width:100%;font-size:0.95em;">';
 foreach ($courses as $id => $coursedata) {
     echo '<option value="' . $id . '" data-category="' . $coursedata['categoryid'] . '">' . s($coursedata['label']) . '</option>';
 }
@@ -273,7 +276,8 @@ echo '<label class="col-md-3 col-form-label">' . get_string('gatedmethods', 'enr
 echo '<div class="col-md-9">';
 foreach ($enrolmethods as $method => $label) {
     echo '<div class="form-check">';
-    echo '<input type="checkbox" class="form-check-input" name="gatedmethods[]" value="' . $method . '" id="method_' . $method . '" checked>';
+    echo '<input type="checkbox" class="form-check-input" name="gatedmethods[]" value="' . $method . '"'
+        . ' id="method_' . $method . '" checked>';
     echo '<label class="form-check-label" for="method_' . $method . '">' . $label . '</label>';
     echo '</div>';
 }
@@ -295,12 +299,13 @@ echo '<hr>';
 echo $OUTPUT->heading(get_string('existinggates', 'enrol_prerequisite'), 3);
 
 // Sync all button.
-echo '<p><a href="' . (new moodle_url('/enrol/prerequisite/gates.php', ['action' => 'syncall', 'sesskey' => sesskey()]))->out() . '" class="btn btn-secondary">';
+$syncurl = new moodle_url('/enrol/prerequisite/gates.php', ['action' => 'syncall', 'sesskey' => sesskey()]);
+echo '<p><a href="' . $syncurl->out() . '" class="btn btn-secondary">';
 echo get_string('syncall', 'enrol_prerequisite');
 echo '</a></p>';
 
 $gates = $DB->get_records_sql(
-    "SELECT g.*, 
+    "SELECT g.*,
             p.fullname as prerequisitename, p.shortname as prerequisiteshortname,
             t.fullname as targetname, t.shortname as targetshortname
        FROM {enrol_prerequisite_gates} g
@@ -332,7 +337,12 @@ if (empty($gates)) {
         $methods = $gate->gatedmethods ? json_decode($gate->gatedmethods, true) : [];
         $methodsstr = empty($methods) ? get_string('allmethods', 'enrol_prerequisite') : implode(', ', $methods);
 
-        $datecreated = !empty($gate->timecreated) ? userdate($gate->timecreated, get_string('strftimedatefullshort', 'langconfig')) : '-';
+        $datecreated = !empty(
+            $gate->timecreated
+        ) ? userdate(
+            $gate->timecreated,
+            get_string('strftimedatefullshort', 'langconfig')
+        ) : '-';
 
         $actions = [];
         $actions[] = html_writer::link(
@@ -362,8 +372,11 @@ if (empty($gates)) {
             ]);
 
             $unlockmodecell = '<strong>' . $currentlabel . '</strong> ';
-            $unlockmodecell .= html_writer::link($toggleurl, get_string('switchto', 'enrol_prerequisite', $otherlabel),
-                ['class' => 'btn btn-outline-secondary btn-sm']);
+            $unlockmodecell .= html_writer::link(
+                $toggleurl,
+                get_string('switchto', 'enrol_prerequisite', $otherlabel),
+                ['class' => 'btn btn-outline-secondary btn-sm']
+            );
 
             $renderedunlockmode[$gate->targetcourseid] = true;
         }
@@ -393,18 +406,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var categoryFilter = document.getElementById('category-filter');
     var prerequisiteSelect = document.getElementById('prerequisite-select');
     var targetSelect = document.getElementById('target-select');
-    
+
     if (!categoryFilter || !prerequisiteSelect || !targetSelect) {
         return;
     }
-    
+
     // Store original options.
     var prereqOptions = Array.from(prerequisiteSelect.options);
     var targetOptions = Array.from(targetSelect.options);
-    
+
     categoryFilter.addEventListener('change', function () {
         var selectedCategory = this.value;
-        
+
         // Filter prerequisite select.
         while (prerequisiteSelect.options.length > 0) {
             prerequisiteSelect.remove(0);
@@ -414,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 prerequisiteSelect.add(opt.cloneNode(true));
             }
         });
-        
+
         // Filter target select (preserve selections if they match filter).
         var selectedValues = Array.from(targetSelect.selectedOptions).map(function (opt) {
             return opt.value;

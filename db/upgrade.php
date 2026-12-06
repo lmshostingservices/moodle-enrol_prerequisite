@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Upgrade the enrol_prerequisite plugin.
  *
@@ -39,7 +37,7 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
     if ($oldversion < 2025120310) {
         // Create the new gates table if it doesn't exist.
         $table = new xmldb_table('enrol_prerequisite_gates');
-        
+
         if (!$dbman->table_exists($table)) {
             // Define table structure.
             $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -48,18 +46,18 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
             $table->add_field('gatedmethods', XMLDB_TYPE_TEXT, null, null, null, null, null);
             $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
             $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            
+
             // Add keys.
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_key('fk_prerequisiteid', XMLDB_KEY_FOREIGN, ['prerequisiteid'], 'course', ['id']);
             $table->add_key('fk_targetcourseid', XMLDB_KEY_FOREIGN, ['targetcourseid'], 'course', ['id']);
-            
+
             // Add indexes.
             $table->add_index('prereq_target', XMLDB_INDEX_UNIQUE, ['prerequisiteid', 'targetcourseid']);
-            
+
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025120310, 'enrol', 'prerequisite');
     }
 
@@ -67,10 +65,11 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
     // This ensures manual/cohort/self enrolments are properly gated.
     if ($oldversion < 2025121901) {
         // Find all prerequisite enrol instances that have a prerequisite course set.
-        $instances = $DB->get_records_select('enrol', 
+        $instances = $DB->get_records_select(
+            'enrol',
             "enrol = 'prerequisite' AND customint1 IS NOT NULL AND customint1 > 0"
         );
-        
+
         $now = time();
         foreach ($instances as $instance) {
             // Check if gate already exists.
@@ -78,7 +77,7 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
                 'prerequisiteid' => $instance->customint1,
                 'targetcourseid' => $instance->courseid,
             ]);
-            
+
             if (!$exists) {
                 // Create gate entry to enable gatekeeper for this course.
                 $gate = new stdClass();
@@ -90,7 +89,7 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
                 $DB->insert_record('enrol_prerequisite_gates', $gate);
             }
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121901, 'enrol', 'prerequisite');
     }
 
@@ -114,7 +113,7 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026032309) {
-        // v2.5.1: FIX foreign key / index collision on enrol_prerequisite_config.
+        // V2.5.1: FIX foreign key / index collision on enrol_prerequisite_config.
         // If the table was partially created in v2.5.0, drop and recreate cleanly.
         $table = new xmldb_table('enrol_prerequisite_config');
         if ($dbman->table_exists($table)) {
@@ -128,22 +127,22 @@ function xmldb_enrol_prerequisite_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026032309) {
-        // v2.5.2: BUMP — clean release. No DB changes.
+        // V2.5.2: BUMP — clean release. No DB changes.
         upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
     }
 
     if ($oldversion < 2026032309) {
-        // v2.5.3: UI — larger target courses multi-select box. No DB changes.
+        // V2.5.3: UI — larger target courses multi-select box. No DB changes.
         upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
     }
 
     if ($oldversion < 2026032309) {
-        // v2.5.4: BUMP — clean release. No DB changes.
+        // V2.5.4: BUMP — clean release. No DB changes.
         upgrade_plugin_savepoint(true, 2026032309, 'enrol', 'prerequisite');
     }
 
     if ($oldversion < 2026040300) {
-        // v2.5.5: Remove debugging() calls from observer.php.
+        // V2.5.5: Remove debugging() calls from observer.php.
         // debugging() writes to the PHP error log on every cohort sync event regardless of
         // the debug level flag, causing spurious entries in Moodle error logs. The enrolment
         // suspension and activation behaviour is correct and unchanged — only the log noise

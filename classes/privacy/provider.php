@@ -24,8 +24,6 @@
 
 namespace enrol_prerequisite\privacy;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Privacy provider class - declares that this plugin stores no personal data.
  */

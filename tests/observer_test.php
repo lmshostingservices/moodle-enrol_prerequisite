@@ -24,15 +24,12 @@
 
 namespace enrol_prerequisite;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Tests that staff are never suspended by a prerequisite gate.
  *
  * @covers \enrol_prerequisite\observer
  */
 final class observer_test extends \advanced_testcase {
-
     /** @var \stdClass Prerequisite course. */
     protected $prereq;
 

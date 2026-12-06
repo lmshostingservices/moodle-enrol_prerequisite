@@ -31,8 +31,6 @@
 
 namespace enrol_prerequisite\task;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Sync enrolments scheduled task.
  */

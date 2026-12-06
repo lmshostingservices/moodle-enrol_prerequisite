@@ -17,12 +17,8 @@
 /**
  * Hook callbacks for enrol_prerequisite.
  *
- * This is the CRITICAL enforcement point that was missing.
- * The hook filters "My courses" at render time to hide courses
- * until prerequisites are completed.
- *
  * @package    enrol_prerequisite
- * @copyright  2025 Essay Grader AI
+ * @copyright  2026 LMS Hosting Services
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -30,7 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $callbacks = [
     [
-        'hook'     => \core_course\hook\after_my_courses_loaded::class,
-        'callback' => 'enrol_prerequisite_observer::filter_my_courses',
+        'hook'     => \core\hook\output\before_http_headers::class,
+        'callback' => [\enrol_prerequisite\hook_callbacks::class, 'before_http_headers'],
     ],
 ];
